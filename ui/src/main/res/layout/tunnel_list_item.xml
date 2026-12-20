@@ -4,23 +4,15 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <data>
-
         <import type="org.amnezia.awg.model.ObservableTunnel" />
-
         <import type="org.amnezia.awg.model.ObservableTunnel.ConnectionStatus" />
 
         <variable
             name="collection"
             type="org.amnezia.awg.databinding.ObservableKeyedArrayList&lt;String, ObservableTunnel&gt;" />
 
-        <variable
-            name="key"
-            type="String" />
-
-        <variable
-            name="item"
-            type="org.amnezia.awg.model.ObservableTunnel" />
-
+        <variable name="key" type="String" />
+        <variable name="item" type="org.amnezia.awg.model.ObservableTunnel" />
         <variable
             name="fragment"
             type="org.amnezia.awg.fragment.TunnelListFragment" />
@@ -58,7 +50,7 @@
                 android:text="@{fragment.countryFlag(item.name)}"
                 android:textSize="30sp"
                 android:visibility="@{fragment.countryFlag(item.name).isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE}"
-                tools:text="🇳🇱" />
+                tools:text="&#x1F1F3;&#x1F1F1;" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -77,7 +69,7 @@
                     android:textColor="@color/broline_text"
                     android:textSize="21sp"
                     android:textStyle="bold"
-                    tools:text="Нидерланды" />
+                    tools:text="&#x41D;&#x438;&#x434;&#x435;&#x440;&#x43B;&#x430;&#x43D;&#x434;&#x44B;" />
 
                 <TextView
                     android:id="@+id/tunnel_status"
@@ -88,7 +80,6 @@
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="@{item.connectionStatus == ConnectionStatus.CONNECTED ? @color/tunnel_status_connected : @color/tunnel_status_connecting}"
                     android:visibility="@{item.connectionStatus == ConnectionStatus.DISCONNECTED ? android.view.View.GONE : android.view.View.VISIBLE}"
-                    tools:text="Подключено"
                     tools:textColor="@color/tunnel_status_connected" />
             </LinearLayout>
         </LinearLayout>
@@ -106,7 +97,7 @@
             android:insetBottom="0dp"
             android:minWidth="0dp"
             android:padding="0dp"
-            android:text="⏻"
+            android:text="&#x23FB;"
             android:textAllCaps="false"
             android:textColor="@color/broline_text"
             android:textSize="32sp"
