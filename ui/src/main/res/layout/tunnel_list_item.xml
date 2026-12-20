@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -6,6 +7,7 @@
     <data>
         <import type="org.amnezia.awg.model.ObservableTunnel" />
         <import type="org.amnezia.awg.model.ObservableTunnel.ConnectionStatus" />
+        <import type="org.amnezia.awg.backend.Tunnel.State" />
 
         <variable
             name="collection"
@@ -23,22 +25,21 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
-        android:layout_marginVertical="9dp"
+        android:layout_marginVertical="4dp"
         android:background="@drawable/list_item_background"
         android:descendantFocusability="beforeDescendants"
         android:focusable="true"
-        android:minHeight="112dp"
-        android:nextFocusRight="@id/tunnel_power"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="14dp">
+        android:nextFocusRight="@+id/tunnel_switch"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
 
         <LinearLayout
             android:id="@+id/tunnel_info_layout"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_toStartOf="@id/tunnel_share"
+            android:layout_toStartOf="@+id/tunnel_share"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -46,77 +47,63 @@
                 android:id="@+id/tunnel_flag"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="8dp"
                 android:text="@{fragment.countryFlag(item.name)}"
-                android:textSize="30sp"
+                android:textSize="24sp"
                 android:visibility="@{fragment.countryFlag(item.name).isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE}"
-                tools:text="&#x1F1F3;&#x1F1F1;" />
+                tools:text="&#x1F1EB;&#x1F1F7;" />
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_vertical"
                 android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/tunnel_name"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@{fragment.countryDisplayName(item.name)}"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:textColor="@color/broline_text"
-                    android:textSize="21sp"
-                    android:textStyle="bold"
-                    tools:text="&#x41D;&#x438;&#x434;&#x435;&#x440;&#x43B;&#x430;&#x43D;&#x434;&#x44B;" />
+                    tools:text="&#x424;&#x440;&#x430;&#x43D;&#x446;&#x438;&#x44F;" />
 
                 <TextView
                     android:id="@+id/tunnel_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
                     android:text="@{item.connectionStatus == ConnectionStatus.CONNECTED ? @string/tunnel_status_connected : @string/tunnel_status_connecting}"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="@{item.connectionStatus == ConnectionStatus.CONNECTED ? @color/tunnel_status_connected : @color/tunnel_status_connecting}"
                     android:visibility="@{item.connectionStatus == ConnectionStatus.DISCONNECTED ? android.view.View.GONE : android.view.View.VISIBLE}"
+                    tools:text="Подключено"
                     tools:textColor="@color/tunnel_status_connected" />
             </LinearLayout>
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/tunnel_power"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
+        <org.amnezia.awg.widget.ToggleSwitch
+            android:id="@+id/tunnel_switch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:padding="0dp"
-            android:text="&#x23FB;"
-            android:textAllCaps="false"
-            android:textColor="@color/broline_text"
-            android:textSize="32sp"
-            app:backgroundTint="#FF5D5D66"
-            app:cornerRadius="36dp" />
+            android:nextFocusLeft="@+id/tunnel_share"
+            app:checked="@{item.state == State.UP}"
+            app:onBeforeCheckedChanged="@{fragment::setTunnelState}"
+            tools:checked="false" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/tunnel_share"
             style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
-            android:layout_toStartOf="@id/tunnel_power"
+            android:layout_toStartOf="@+id/tunnel_switch"
+            android:layout_marginEnd="4dp"
             android:contentDescription="@string/tunnel_share_description"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
             app:icon="@drawable/ic_action_share_white"
             app:iconTint="@color/broline_text_secondary" />
 
