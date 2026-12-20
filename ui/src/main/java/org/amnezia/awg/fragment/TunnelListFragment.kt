@@ -32,7 +32,6 @@ import com.journeyapps.barcodescanner.ScanOptions
 import org.amnezia.awg.Application
 import org.amnezia.awg.R
 import org.amnezia.awg.activity.TunnelCreatorActivity
-import org.amnezia.awg.backend.Tunnel
 import org.amnezia.awg.databinding.ObservableKeyedRecyclerViewAdapter.RowConfigurationHandler
 import org.amnezia.awg.databinding.ObservableSortedKeyedArrayList
 import org.amnezia.awg.databinding.TunnelListFragmentBinding
@@ -374,17 +373,6 @@ class TunnelListFragment : BaseFragment() {
                         actionModeListener.toggleItemChecked(position)
                         true
                     }
-
-                    // The new round power button controls this exact tunnel.
-                    binding.tunnelPower.setOnClickListener {
-                        setTunnelState(
-                            binding.root,
-                            item.state != Tunnel.State.UP
-                        )
-                    }
-
-                    binding.tunnelPower.contentDescription =
-                        countryDisplayName(item.name)
 
                     // Share remains connected to the existing share menu.
                     binding.tunnelShare.contentDescription =
@@ -733,7 +721,7 @@ class TunnelListFragment : BaseFragment() {
         ),
 
         CountryLabel(
-            listOf("austria", "osterreich", "австри", "at"),
+            listOf("austria", "osterreich", "австри", "at", "vienna", "wien"),
             "🇦🇹",
             "Австрия"
         ),
