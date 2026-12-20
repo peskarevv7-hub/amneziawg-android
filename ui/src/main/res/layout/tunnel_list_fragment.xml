@@ -66,6 +66,7 @@
                         android:clipToPadding="false"
                         android:nextFocusDown="@id/create_fab"
                         android:nextFocusForward="@id/create_fab"
+                        android:paddingTop="24dp"
                         android:paddingBottom="@{@dimen/design_fab_size_normal * 1.1f}"
                         android:visibility="@{tunnels.size() > 0 ? android.view.View.VISIBLE : android.view.View.GONE}"
                         app:configurationHandler="@{rowConfigurationHandler}"
@@ -91,6 +92,7 @@
                             android:alpha="0.9"
                             android:contentDescription="BroLine gradient B"
                             android:src="@drawable/broline_letter_b_metal" />
+
                         <TextView
                             android:id="@+id/empty_placeholder_text"
                             android:layout_width="wrap_content"
@@ -107,6 +109,19 @@
                 </FrameLayout>
 
             </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+            <TextView
+                android:id="@+id/official_subscription_footer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"
+                android:gravity="center"
+                android:text="Оригинальная подписка BroLineVPN"
+                android:textColor="#77738F"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
 
         </LinearLayout>
 
