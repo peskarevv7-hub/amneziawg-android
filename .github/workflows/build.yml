@@ -1,4 +1,4 @@
-name: Android build (signed AAB / debug APK)
+name: Android build (signed Release APK / Debug APK)
 run-name: "Android • ${{ inputs.target }} • ${{ inputs.ref || github.ref_name }}"
 
 on:
@@ -8,14 +8,14 @@ on:
         description: "What to build"
         type: choice
         required: true
-        default: release_aab
+        default: release_apk
         options:
-        - release_aab
-        - debug_apk
+          - debug_apk
+          - release_apk
       ref:
         description: "Git ref (branch/tag/sha)"
-        required: false
-        default: "master"
+        required: true
+        default: "feat/broline-neon-ui"
 
 jobs:
   build:
@@ -23,134 +23,120 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout
-      uses: actions/checkout@v4
-      with:
-        ref: ${{ inputs.ref }}
-        submodules: recursive
-        fetch-depth: 0
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+          fetch-depth: 0
 
-    - name: Prepare custom icon
-      shell: bash
-      run: |
-        set -euo pipefail
-        test -f broline_icon.png
-        mkdir -p ui/src/main/res/drawable
-        cp broline_icon.png ui/src/main/res/drawable/broline_icon.png
+      - name: Prepare custom icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f broline_icon.png
+          mkdir -p ui/src/main/res/drawable
+          cp broline_icon.png ui/src/main/res/drawable/broline_icon.png
+          test -f broline_splash.png
+          cp broline_splash.png ui/src/main/res/drawable/broline_splash.png
 
-        test -f broline_splash.png
-        cp broline_splash.png ui/src/main/res/drawable/broline_splash.png
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-    - name: Set up JDK
-      uses: actions/setup-java@v4
-      with:
-        distribution: temurin
-        java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-    - name: Set up Gradle
-      uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
-    - name: Set up Android SDK
-      uses: android-actions/setup-android@v3
-      with:
-        # The legacy "tools" package (part of the action's default) was removed
-        # from Google's SDK repository; AGP downloads whatever else it needs.
-        packages: platform-tools
+      - name: Configure build
+        id: cfg
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ inputs.target }}" in
+            debug_apk)
+              echo "gradle_task=assembleDebug" >> "$GITHUB_OUTPUT"
+              echo "apk_path=ui/build/outputs/apk/debug/ui-debug.apk" >> "$GITHUB_OUTPUT"
+              echo "artifact_name=debug-apk" >> "$GITHUB_OUTPUT"
+              echo "needs_signing=false" >> "$GITHUB_OUTPUT"
+              ;;
+            release_apk)
+              echo "gradle_task=assembleRelease" >> "$GITHUB_OUTPUT"
+              echo "apk_path=ui/build/outputs/apk/release/ui-release.apk" >> "$GITHUB_OUTPUT"
+              echo "artifact_name=release-apk" >> "$GITHUB_OUTPUT"
+              echo "needs_signing=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unknown target: ${{ inputs.target }}" >&2
+              exit 1
+              ;;
+          esac
 
-    - name: Configure build
-      id: cfg
-      shell: bash
-      run: |
-        set -euo pipefail
-        case "${{ inputs.target }}" in
-          release_aab)
-            echo "gradle_task=bundleRelease" >> "$GITHUB_OUTPUT"
-            echo "kind=aab" >> "$GITHUB_OUTPUT"
-            echo "artifact_name=release-aab" >> "$GITHUB_OUTPUT"
-            echo "needs_signing=true" >> "$GITHUB_OUTPUT"
-            ;;
-          debug_apk)
-            echo "gradle_task=assembleDebug" >> "$GITHUB_OUTPUT"
-            echo "kind=apk" >> "$GITHUB_OUTPUT"
-            echo "artifact_name=debug-apk" >> "$GITHUB_OUTPUT"
-            echo "needs_signing=false" >> "$GITHUB_OUTPUT"
-            ;;
-          *)
-            echo "Unknown target: ${{ inputs.target }}" >&2
+      - name: Decode release keystore
+        if: ${{ steps.cfg.outputs.needs_signing == 'true' }}
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing required GitHub secret for ${name}" >&2
+              exit 1
+            fi
+          done
+          KEYSTORE_PATH="${RUNNER_TEMP}/broline-release.jks"
+          printf '%s' "${KEYSTORE_B64}" | base64 --decode > "${KEYSTORE_PATH}"
+          chmod 600 "${KEYSTORE_PATH}"
+          test -s "${KEYSTORE_PATH}"
+          echo "ANDROID_KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=${KEY_PASSWORD}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=${KEY_ALIAS}" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace ${{ steps.cfg.outputs.gradle_task }}
+
+      - name: Verify APK exists
+        id: locate
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILE="${{ steps.cfg.outputs.apk_path }}"
+          if [[ ! -f "${FILE}" ]]; then
+            echo "Expected APK was not created: ${FILE}" >&2
             exit 1
-            ;;
-        esac
+          fi
+          echo "built_file=${FILE}" >> "$GITHUB_OUTPUT"
 
-    - name: Decode keystore from secret
-      if: ${{ steps.cfg.outputs.needs_signing == 'true' }}
-      shell: bash
-      env:
-        KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      run: |
-        set -euo pipefail
-        if [[ -z "${KEYSTORE_B64}" ]]; then
-          echo "Missing secret ANDROID_KEYSTORE_BASE64" >&2
-          exit 1
-        fi
-        echo "${KEYSTORE_B64}" | base64 --decode > release.keystore.jks
-        echo "KEYSTORE_PATH=${PWD}/release.keystore.jks" >> "$GITHUB_ENV"
+      - name: Verify release APK signature
+        if: ${{ inputs.target == 'release_apk' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_SIGNER="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [[ -z "${APK_SIGNER}" ]]; then
+            echo "Android apksigner was not found in the SDK build-tools" >&2
+            exit 1
+          fi
+          "${APK_SIGNER}" verify --verbose --print-certs "${{ steps.locate.outputs.built_file }}"
 
-    - name: Build
-      shell: bash
-      run: |
-        set -euo pipefail
-        chmod +x ./gradlew
-        ./gradlew --no-daemon --stacktrace ${{ steps.cfg.outputs.gradle_task }}
-
-    - name: Locate built artifact
-      id: locate
-      shell: bash
-      run: |
-        set -euo pipefail
-        
-        if [[ "${{ steps.cfg.outputs.kind }}" == "aab" ]]; then
-          FILE="./ui/build/outputs/bundle/release/ui-release.aab"
-        else
-          FILE="./ui/build/outputs/apk/debug/ui-debug.apk"
-        fi
-        
-        if [[ -z "${FILE}" ]]; then
-          echo "Built file not found" >&2
-          exit 1
-        fi
-        
-        echo "built_file=${FILE}" >> "$GITHUB_OUTPUT"
-
-    - name: Sign AAB
-      if: ${{ steps.cfg.outputs.needs_signing == 'true' }}
-      id: sign
-      shell: bash
-      env:
-        KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      run: |
-        set -euo pipefail
-        
-        AAB="${{ steps.locate.outputs.built_file }}"
-        SIGNED_AAB="${AAB%.aab}-signed.aab"
-        
-        if [[ -z "${KEYSTORE_PASSWORD}" || -z "${KEY_ALIAS}" ]]; then
-          echo "Missing one of secrets: ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS" >&2
-          exit 1
-        fi
-        
-        jarsigner \
-          -keystore "${KEYSTORE_PATH}" \
-          -storepass "${KEYSTORE_PASSWORD}" \
-          -signedjar "${SIGNED_AAB}" \
-          "${AAB}" \
-          "${KEY_ALIAS}"
-        
-        echo "final_file=${SIGNED_AAB}" >> "$GITHUB_OUTPUT"
-
-    - name: Upload artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ steps.cfg.outputs.artifact_name }}
-        path: ${{ steps.sign.outputs.final_file || steps.locate.outputs.built_file }}
-        if-no-files-found: error
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.cfg.outputs.artifact_name }}
+          path: ${{ steps.locate.outputs.built_file }}
+          if-no-files-found: error
